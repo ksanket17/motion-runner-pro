@@ -904,6 +904,7 @@ class Game3D implements GameHandle {
     this.scoreMusic();
     this.updateCamera(rawDt);
     this.draw();
+    (window as unknown as { __mrpReady?: boolean }).__mrpReady = true;
     this.publish(false);
   };
 

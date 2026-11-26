@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Runner — device check</title>
+<style>
+  body { background:#07090d; color:#eef3ea; font:22px/1.5 sans-serif; margin:0; padding:5vh 6vw; }
+  h1 { color:#d6ff3c; font-size:30px; margin:0 0 20px; }
+  table { border-collapse:collapse; }
+  td { padding:6px 18px 6px 0; vertical-align:top; }
+  .ok { color:#d6ff3c; } .bad { color:#ff5c2a; }
+  small { color:#9aa69a; font-size:15px; word-break:break-all; }
+  a { color:#d6ff3c; }
+</style>
+</head>
+<body>
+<h1>Motion Runner — device check</h1>
+<table id="t"></table>
+<p><small id="ua"></small></p>
+<p><a href="./">Open the game</a> &nbsp;·&nbsp; <a href="./?reset">Reset cached copy</a></p>
+<script>
+  // Deliberately old-style JavaScript so even very old TV browsers can run it.
+  var rows = [];
+  function add(name, ok, note) { rows.push([name, ok, note || ""]); }
+  function gl(v) { try { return !!document.createElement("canvas").getContext(v); } catch (e) { return false; } }
+  var ua = navigator.userAgent;
+  var chrome = (ua.match(/Chrome\/(\d+)/) || [])[1];
+  var webos = (ua.match(/Web0S|webOS/) ? "yes" : "no");
+  add("Browser engine", !!chrome && +chrome >= 53, chrome ? "Chrome " + chrome : "not Chromium");
+  add("LG webOS", true, webos);
+  add("WebGL 1", gl("webgl") || gl("experimental-webgl"));
+  add("WebGL 2", gl("webgl2"), "optional (animated robot)");
+  var mod = "noModule" in document.createElement("script");
+  add("ES modules", mod, mod ? "modern bundle" : "legacy bundle will be used");
+  add("Promise", typeof Promise !== "undefined");
+  add("Service worker", "serviceWorker" in navigator, "optional (offline)");
+  add("WebSocket", typeof WebSocket !== "undefined", "phone-as-camera link");
+  add("Camera API", !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), "optional — use phone as camera");
+  add("Web Audio", !!(window.AudioContext || window.webkitAudioContext));
+  add("Screen", true, screen.width + "×" + screen.height + " @" + (window.devicePixelRatio || 1) + "x, window " + innerWidth + "×" + innerHeight);
+  var t = document.getElementById("t");
+  for (var i = 0; i < rows.length; i++) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + rows[i][0] + "</td><td class='" + (rows[i][1] ? "ok'>✓" : "bad'>✗") + "</td><td>" + rows[i][2] + "</td>";
+    t.appendChild(tr);
+  }
+  document.getElementById("ua").textContent = ua;
+  // Is a service worker controlling the game?
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    navigator.serviceWorker.getRegistrations().then(function (r) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>Cached copy installed</td><td>" + (r.length ? "•" : "–") + "</td><td>" + (r.length ? r.length + " (use Reset if the game is stuck)" : "none") + "</td>";
+      t.appendChild(tr);
+    });
+  }
+</script>
+</body>
+</html>

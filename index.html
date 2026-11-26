@@ -18,11 +18,26 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot-splash" style="position:fixed;left:0;top:0;right:0;bottom:0;background:#07090d;color:#eef3ea;font:22px/1.5 sans-serif;padding:8vh 6vw"><p style="color:#d6ff3c;letter-spacing:.2em;font-weight:700;margin:0">MOTION RUNNER</p><p style="margin:12px 0 0">Loading the game…</p><p style="margin:24px 0 0;color:#9aa69a;font-size:16px">Stuck here? Open <b>check.html</b> on this site, or add <b>?reset</b> to the address.</p></div></div>
     <!-- Plain ES5 on purpose: if the game can't start (old TV browser etc.), show why on screen. -->
     <script>
       (function () {
         var shown = false;
+        // ?reset clears any cached copy of the app (service worker + caches), then reloads
+        if (/[?&]reset/.test(location.search)) {
+          var done = function () { location.replace(location.pathname); };
+          try {
+            var jobs = [];
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            }
+            if (window.caches && caches.keys) {
+              jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+            }
+            Promise.all(jobs).then(done, done);
+          } catch (e) { done(); }
+          return;
+        }
         function gl(v) {
           try {
             var c = document.createElement("canvas");
@@ -47,13 +62,15 @@
           document.body.appendChild(d);
         }
         window.addEventListener("error", function (e) {
-          var root = document.getElementById("root");
-          if (root && root.children.length) return; // app is running; let it handle errors
+          if (window.__mrpReady) return; // app is running; it handles its own errors
           show("Couldn't start on this browser", String((e && e.message) || "Script error") + (e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : ""));
         });
+        window.addEventListener("unhandledrejection", function (e) {
+          if (window.__mrpReady) return;
+          show("Couldn't start on this browser", String((e && e.reason && (e.reason.message || e.reason)) || "Unhandled error"));
+        });
         setTimeout(function () {
-          var root = document.getElementById("root");
-          if (root && !root.children.length) show("Still loading…", "The game hasn't started after 15 seconds. Tell us the details below, or try a phone/laptop browser.");
+          if (!window.__mrpReady) show("Still loading…", "The game hasn't started after 15 seconds. Send a photo of this screen, or try adding ?reset to the address.");
         }, 15000);
       })();
     </script>
