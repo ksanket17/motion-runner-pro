@@ -266,7 +266,8 @@ class Game3D implements GameHandle {
     this.scene.add(this.runner.root);
     this.runner.root.rotation.y = Math.PI;
     const bot = new RobotRunner();
-    bot
+    // The animated model's skinning needs WebGL2; older TVs keep the procedural runner.
+    if (this.renderer.capabilities.isWebGL2) bot
       .load(`${import.meta.env.BASE_URL}models/runner.glb`)
       .then(() => {
         if (this.dead) return;

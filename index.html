@@ -19,6 +19,44 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Plain ES5 on purpose: if the game can't start (old TV browser etc.), show why on screen. -->
+    <script>
+      (function () {
+        var shown = false;
+        function gl(v) {
+          try {
+            var c = document.createElement("canvas");
+            return !!c.getContext(v);
+          } catch (e) {
+            return false;
+          }
+        }
+        function show(title, detail) {
+          if (shown) return;
+          shown = true;
+          var d = document.createElement("div");
+          d.id = "boot-diag";
+          d.setAttribute("style", "position:fixed;left:0;top:0;right:0;bottom:0;z-index:99999;background:#07090d;color:#eef3ea;font:18px/1.5 sans-serif;padding:5vh 6vw;overflow:auto");
+          var chrome = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || "?";
+          d.innerHTML =
+            '<p style="color:#d6ff3c;letter-spacing:.2em;font-weight:700;margin:0 0 8px">MOTION RUNNER</p>' +
+            '<h1 style="font-size:32px;margin:0 0 16px">' + title + "</h1>" +
+            '<p style="margin:0 0 16px">' + detail + "</p>" +
+            '<p style="color:#9aa69a;font-size:15px;margin:0">Browser: Chrome ' + chrome + " · WebGL1 " + (gl("webgl") || gl("experimental-webgl") ? "yes" : "NO") + " · WebGL2 " + (gl("webgl2") ? "yes" : "no") + "<br>" + navigator.userAgent + "</p>" +
+            '<p style="margin:20px 0 0"><button onclick="location.reload()" style="font:inherit;padding:10px 22px;border-radius:12px;border:0;background:#d6ff3c;color:#07090d;font-weight:700">Reload</button></p>';
+          document.body.appendChild(d);
+        }
+        window.addEventListener("error", function (e) {
+          var root = document.getElementById("root");
+          if (root && root.children.length) return; // app is running; let it handle errors
+          show("Couldn't start on this browser", String((e && e.message) || "Script error") + (e && e.filename ? " (" + e.filename.split("/").pop() + ":" + e.lineno + ")" : ""));
+        });
+        setTimeout(function () {
+          var root = document.getElementById("root");
+          if (root && !root.children.length) show("Still loading…", "The game hasn't started after 15 seconds. Tell us the details below, or try a phone/laptop browser.");
+        }, 15000);
+      })();
+    </script>
     <noscript>Motion Runner Pro needs JavaScript.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>

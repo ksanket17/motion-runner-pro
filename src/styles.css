@@ -1,11 +1,11 @@
-@import "tailwindcss";
 @import "@fontsource/outfit/latin-400.css";
 @import "@fontsource/outfit/latin-600.css";
 @import "@fontsource/outfit/latin-700.css";
 @import "@fontsource/syne/latin-700.css";
 @import "@fontsource/syne/latin-800.css";
 
-@theme {
+/* Old TV browsers ignore @layer/@theme, so everything here is plain CSS. */
+:root {
   --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
   --color-ink: #07090d;
@@ -18,7 +18,23 @@
   --color-gold: #ffc83a;
 }
 
-@layer base {
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+button,
+input {
+  font: inherit;
+}
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
   html,
   body,
   #root {
@@ -42,7 +58,7 @@
     outline: 3px solid var(--color-volt);
     outline-offset: 3px;
   }
-}
+
 
 .app-fill {
   position: relative;
@@ -1131,4 +1147,24 @@
   .menu {
     max-width: 600px;
   }
+}
+
+/* utilities that used to come from Tailwind */
+.bg-ink {
+  background: var(--color-ink);
+}
+.text-paper {
+  color: var(--color-paper);
+}
+.block {
+  display: block;
+}
+.h-full {
+  height: 100%;
+}
+.w-full {
+  width: 100%;
+}
+.overflow-hidden {
+  overflow: hidden;
 }

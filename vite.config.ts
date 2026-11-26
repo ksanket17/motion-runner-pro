@@ -1,11 +1,16 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import tailwindcss from "@tailwindcss/vite";
+import legacy from "@vitejs/plugin-legacy";
+import browserslist from "browserslist";
+import { browserslistToTargets } from "lightningcss";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 
 // BASE lets you host under a sub-path (e.g. GitHub Pages: BASE=/motion-runner-pro/).
 const base = process.env.BASE ?? "/";
+
+// Smart-TV browsers are old Chromium builds (LG webOS 4–6 ≈ Chrome 53–79, Samsung Tizen ≈ 56–94).
+const OLD_BROWSERS = ["chrome >= 53", "safari >= 12", "firefox >= 68", "edge >= 79"];
 
 export default defineConfig({
   base,
@@ -13,10 +18,15 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: { host: true, port: 5173 },
-  build: { target: "es2020", chunkSizeWarningLimit: 1200 },
+  css: {
+    transformer: "lightningcss",
+    lightningcss: { targets: browserslistToTargets(browserslist(OLD_BROWSERS)) },
+  },
+  build: { cssMinify: "lightningcss", chunkSizeWarningLimit: 1600 },
   plugins: [
     react(),
-    tailwindcss(),
+    // Second, transpiled + polyfilled bundle for browsers without modern JS (most TVs)
+    legacy({ targets: OLD_BROWSERS, modernPolyfills: true, renderLegacyChunks: true }),
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: false,

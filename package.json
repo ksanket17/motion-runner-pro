@@ -21,18 +21,20 @@
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "three": "^0.170.0"
+    "three": "^0.162.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.170.0",
+    "@types/three": "^0.162.0",
+    "@vitejs/plugin-legacy": "^7.2.1",
     "@vitejs/plugin-react": "^5.2.0",
+    "browserslist": "^4.29.6",
     "esbuild": "^0.28.2",
+    "lightningcss": "^1.33.0",
     "sharp": "^0.35.5",
-    "tailwindcss": "^4.3.5",
+    "terser": "^5.51.4",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
     "vite-plugin-pwa": "^2.0.0"
