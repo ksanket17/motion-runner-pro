@@ -39,6 +39,7 @@ ol {
   body,
   #root {
     height: 100%;
+    min-height: 100vh;
     margin: 0;
     background: var(--color-ink);
     color: var(--color-paper);
@@ -60,6 +61,7 @@ ol {
   }
 
 
+/* LG webOS drops 100dvh, which collapses the shell to 0px (blank screen) — keep vh fallbacks. */
 .app-fill {
   position: relative;
   display: flex;
@@ -67,11 +69,18 @@ ol {
   width: 100%;
   height: 100vh;
   height: 100dvh;
+  min-height: 100vh;
   overflow: hidden;
+  background: #07090d;
+  color: #eef3ea;
 }
 .stage {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
   touch-action: none;
 }
 .cam-hidden {

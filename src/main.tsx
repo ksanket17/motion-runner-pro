@@ -29,8 +29,14 @@ class Boundary extends Component<{ children: ReactNode }, { error: Error | null 
   }
 }
 
+// TV browsers (LG webOS, Samsung Tizen…) hold on to stale offline copies, so no service worker there —
+// and remove any that an earlier version installed.
+const isTV = /Web0S|webOS|Tizen|SMART-TV|SmartTV|NetCast|HbbTV|BRAVIA|AFT/i.test(navigator.userAgent);
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  registerSW({ immediate: true });
+  if (isTV) {
+    void navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => void r.unregister()));
+    if ("caches" in window) void caches.keys().then((ks) => ks.forEach((k) => void caches.delete(k)));
+  } else registerSW({ immediate: true });
 }
 
 createRoot(document.getElementById("root")!).render(
