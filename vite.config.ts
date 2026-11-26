@@ -56,6 +56,9 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 16 * 1024 * 1024,
         additionalManifestEntries: [],
         globIgnores: ["**/mediapipe/*nosimd*"],
+        // never let the offline copy stand in for the diagnostics/reset pages
+        navigateFallbackDenylist: [/check\.html/, /[?&]reset/],
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             // Pose model: fetched once from Google, then served offline.
