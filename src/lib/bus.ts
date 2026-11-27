@@ -144,6 +144,12 @@ export class RoomBus {
       xs,
       calib: typeof msg.calib === "number" ? Math.max(0, Math.min(1, msg.calib)) : undefined,
       framing: typeof msg.framing === "string" ? msg.framing.slice(0, 16) : undefined,
+      ar: typeof msg.ar === "number" && msg.ar > 0.3 && msg.ar < 3 ? msg.ar : undefined,
+      lm: Array.isArray(msg.lm)
+        ? msg.lm
+            .slice(0, 3)
+            .filter((p) => Array.isArray(p) && p.length === 26 && p.every((n) => typeof n === "number" && n >= -1 && n <= 1000))
+        : undefined,
     });
   }
 

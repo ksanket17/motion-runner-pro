@@ -23,6 +23,10 @@ export type RemoteInput = {
   xs?: number[];
   calib?: number;
   framing?: string;
+  /** Body outlines for the kids games: per person 13 joints × (x, y) in 0–1000, -1 = not visible. */
+  lm?: number[][];
+  /** Camera aspect (w/h) for the outlines. */
+  ar?: number;
 };
 
 export type GameHandle = {

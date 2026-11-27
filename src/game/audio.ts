@@ -117,6 +117,39 @@ export class AudioEngine {
     this.tone({ type: "sine", f0: 520, f1: 740, dur: 0.05, gain: 0.05 });
   }
 
+  // ── kids games ──
+  pop(i = 0): void {
+    const f = 520 * 2 ** (((i * 5) % 12) / 12);
+    this.tone({ type: "sine", f0: f, f1: f * 2.2, dur: 0.09, gain: 0.16 });
+    this.noise(0.03, 0.06, 4000);
+  }
+
+  slice(): void {
+    this.noise(0.12, 0.14, 2600);
+    this.tone({ type: "triangle", f0: 900, f1: 300, dur: 0.12, gain: 0.06 });
+  }
+
+  splat(): void {
+    this.noise(0.18, 0.1, 700);
+  }
+
+  oops(): void {
+    this.tone({ type: "sine", f0: 300, f1: 120, dur: 0.35, gain: 0.14 });
+  }
+
+  star(): void {
+    [0, 0.07, 0.14, 0.21].forEach((d, i) => this.tone({ type: "triangle", f0: 784 * 2 ** ([0, 4, 7, 12][i]! / 12), f1: 784 * 2 ** ([0, 4, 7, 12][i]! / 12), dur: 0.18, gain: 0.09, delay: d }));
+  }
+
+  cheer(): void {
+    [0, 0.1, 0.2, 0.3, 0.45].forEach((d, i) => this.tone({ type: "square", f0: 523 * 2 ** ([0, 4, 7, 12, 16][i]! / 12), f1: 523 * 2 ** ([0, 4, 7, 12, 16][i]! / 12), dur: 0.22, gain: 0.06, delay: d }));
+    this.noise(0.6, 0.05, 6000);
+  }
+
+  whoosh(): void {
+    this.noise(0.25, 0.06, 1200);
+  }
+
   stumble(): void {
     this.noise(0.14, 0.22, 260);
     this.tone({ type: "square", f0: 220, f1: 110, dur: 0.18, gain: 0.08 });

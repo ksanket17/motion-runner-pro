@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PoseTracker } from "@/game/pose";
+import { PoseTracker, packPeople } from "@/game/pose";
 import { RoomBus } from "@/lib/bus";
 import { PoseOverlay, FRAMING_TEXT } from "@/components/pose-overlay";
 import { useWakeLock } from "@/lib/device";
@@ -60,7 +60,8 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
           const xs = frame.runners.map((r) => r.x);
           const key = `${s.lane}|${s.duck}|${jumpSeq}|${steps.join(",")}|${dbg.framing}|${Math.round(dbg.calib * 10)}`;
           // Send immediately on any change, otherwise a 5 Hz keep-alive.
-          if (key !== lastKey || now - lastSend > 200) {
+          // Body outlines stream at ~15 fps for the kids games; controls go out instantly on change.
+          if (key !== lastKey || now - lastSend > 66) {
             lastKey = key;
             lastSend = now;
             bus.publish({
@@ -73,6 +74,8 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
               xs,
               calib: dbg.calib,
               framing: dbg.framing,
+              lm: packPeople(tracker.people()),
+              ar: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0.75,
             });
           }
           if (now - lastUi > 120) {
@@ -160,7 +163,7 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
           ) : (
             <p className="muted">Jumps sent: {status.jumps}{status.taps.length ? ` · taps ${status.taps.join(" · ")}` : ""}</p>
           )}
-          <p className="muted small">Prop the phone up facing you. Keep this screen open — watch the TV.</p>
+          <p className="muted small">Stand the phone below the TV, facing the players. Keep this screen open and watch the TV.</p>
         </div>
       </div>
     </main>

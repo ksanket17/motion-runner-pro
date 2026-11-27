@@ -1177,3 +1177,479 @@ ol {
 .overflow-hidden {
   overflow: hidden;
 }
+
+/* ═══════════════ Motion Party (kids) ═══════════════ */
+.kids {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  background: #6a5cff;
+  color: #fff;
+  font-family: Outfit, "Segoe UI", sans-serif;
+}
+.kids-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.k-start,
+.k-home,
+.k-intro,
+.k-panel-wrap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.k-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+}
+.k-logo {
+  font-family: Syne, Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 15vh;
+  line-height: 0.9;
+  margin: 0 0 5vh;
+  text-shadow: 0 8px 0 rgba(42, 19, 96, 0.35);
+  animation: k-bob 2.4s ease-in-out infinite;
+}
+.k-logo span {
+  color: #ffd23c;
+}
+.k-sub {
+  margin: 3vh 0 0;
+  font-size: 2.6vh;
+  opacity: 0.9;
+}
+.k-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 9vh;
+  padding: 0 5vh;
+  border: 0;
+  border-radius: 999px;
+  background: #ffd23c;
+  color: #2a1360;
+  font: 800 3.4vh Outfit, sans-serif;
+  box-shadow: 0 8px 0 #c99a00, 0 14px 30px rgba(42, 19, 96, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.k-btn:focus-visible,
+.k-card:focus-visible,
+.k-pill:focus-visible {
+  outline: 6px solid #fff;
+  outline-offset: 6px;
+  transform: scale(1.04);
+}
+.k-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 4px 0 #c99a00;
+}
+.k-btn-big {
+  min-height: 11vh;
+  font-size: 4.2vh;
+  padding: 0 7vh;
+  animation: k-pulse 1.6s ease-in-out infinite;
+}
+.k-btn-ghost {
+  background: rgba(255, 255, 255, 0.92);
+  color: #4a2bb8;
+  box-shadow: 0 8px 0 rgba(42, 19, 96, 0.35);
+}
+.k-home {
+  display: flex;
+  flex-direction: column;
+  padding: 4vh 4vw;
+  gap: 3vh;
+  pointer-events: none;
+}
+.k-home button {
+  pointer-events: auto;
+}
+.k-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.k-title {
+  font-family: Syne, Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 6vh;
+  margin: 0;
+  text-shadow: 0 5px 0 rgba(42, 19, 96, 0.35);
+}
+.k-pill {
+  border: 0;
+  border-radius: 999px;
+  padding: 1.4vh 3vh;
+  background: rgba(42, 19, 96, 0.55);
+  color: #fff;
+  font: 700 2.4vh Outfit, sans-serif;
+  cursor: pointer;
+}
+.k-pill.on {
+  background: #5be37a;
+  color: #12401e;
+}
+.k-cards {
+  display: flex;
+  gap: 2.5vw;
+  justify-content: center;
+  align-items: stretch;
+  margin-top: auto;
+}
+.k-card {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  max-width: 24vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  padding: 3vh 2vh 3.4vh;
+  border: 0;
+  border-radius: 4vh;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 10px 0 rgba(42, 19, 96, 0.35), 0 20px 40px rgba(42, 19, 96, 0.3);
+  transition: transform 0.15s;
+}
+.k-card:hover {
+  transform: translateY(-6px);
+}
+.k-bubbles {
+  background: linear-gradient(160deg, #4fd8ff, #2a8cff);
+}
+.k-fruit {
+  background: linear-gradient(160deg, #ffb347, #ff5f3c);
+}
+.k-copy {
+  background: linear-gradient(160deg, #c47bff, #7a3cff);
+}
+.k-runner {
+  background: linear-gradient(160deg, #3a4560, #1c2234);
+  max-width: 17vw;
+  opacity: 0.92;
+}
+.k-card-art svg {
+  width: 100%;
+  height: 16vh;
+  display: block;
+}
+.k-card-art {
+  width: 100%;
+}
+.k-card-title {
+  font-family: Syne, Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 4.2vh;
+  line-height: 1;
+}
+.k-runner .k-card-title {
+  font-size: 3.2vh;
+}
+.k-card-sub {
+  font-weight: 700;
+  font-size: 2.2vh;
+  opacity: 0.9;
+}
+/* hand-hover progress fill (set from the game loop via --p) */
+.k-hover {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 1.2vh;
+  width: calc(var(--p, 0) * 100%);
+  background: #ffd23c;
+  border-radius: 0 999px 999px 0;
+  pointer-events: none;
+}
+.k-btn .k-hover {
+  background: #fff;
+  height: 100%;
+  opacity: 0.35;
+  border-radius: 0;
+}
+.k-tip {
+  text-align: center;
+  font-weight: 700;
+  font-size: 2.6vh;
+  margin: 0;
+  text-shadow: 0 2px 8px rgba(42, 19, 96, 0.5);
+}
+.k-panel-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(42, 19, 96, 0.35);
+}
+.k-panel {
+  background: #fff;
+  color: #2a1360;
+  border-radius: 5vh;
+  padding: 5vh 5vh;
+  box-shadow: 0 14px 0 rgba(42, 19, 96, 0.35);
+  animation: k-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+  max-width: 92vw;
+}
+.k-center {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3vh;
+}
+.k-h2 {
+  font-family: Syne, Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 6vh;
+  margin: 0;
+  line-height: 1;
+}
+.k-row {
+  display: flex;
+  gap: 2.5vh;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 1vh;
+}
+.k-setup {
+  display: flex;
+  gap: 5vh;
+  align-items: center;
+}
+.k-setup .k-h2 {
+  font-size: 5vh;
+  margin-bottom: 2vh;
+}
+.k-steps {
+  font-size: 2.8vh;
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 0 0 2vh;
+  padding-left: 1.2em;
+}
+.k-code {
+  font-size: 2.6vh;
+  margin: 0;
+}
+.k-code b {
+  font-family: Syne, Outfit, sans-serif;
+  font-size: 4.4vh;
+  letter-spacing: 0.15em;
+  color: #7a3cff;
+}
+.k-status {
+  font-weight: 800;
+  font-size: 3vh;
+  color: #8a7ab8;
+  margin: 1.5vh 0;
+}
+.k-status.on {
+  color: #2bb24c;
+}
+.k-error {
+  color: #e0353b;
+  font-weight: 700;
+  font-size: 2.4vh;
+  margin: 2vh 0 0;
+}
+.k-qr img {
+  width: 34vh;
+  height: 34vh;
+  border-radius: 3vh;
+  display: block;
+}
+.k-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 7vh;
+  pointer-events: none;
+  text-align: center;
+}
+.k-intro-title {
+  font-family: Syne, Outfit, sans-serif;
+  font-weight: 800;
+  font-size: 9vh;
+  margin: 0;
+  -webkit-text-stroke: 3px rgba(42, 19, 96, 0.55);
+  paint-order: stroke fill;
+  animation: k-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.k-intro-say {
+  margin: 2vh 0 0;
+  font-weight: 800;
+  font-size: 4vh;
+  background: rgba(42, 19, 96, 0.6);
+  padding: 1.2vh 3.5vh;
+  border-radius: 999px;
+}
+.k-hud {
+  position: absolute;
+  top: 3vh;
+  left: 3vw;
+  right: 3vw;
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  pointer-events: none;
+}
+.k-score {
+  display: flex;
+  align-items: center;
+  gap: 1vh;
+  background: rgba(42, 19, 96, 0.6);
+  padding: 1vh 3vh;
+  border-radius: 999px;
+  font: 800 5vh Syne, Outfit, sans-serif;
+  color: #ffd23c;
+}
+.k-timer {
+  position: relative;
+  flex: 1;
+  height: 4.5vh;
+  border-radius: 999px;
+  background: rgba(42, 19, 96, 0.45);
+  overflow: hidden;
+}
+.k-timer span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.2s linear;
+}
+.k-timer b {
+  position: absolute;
+  top: 0;
+  right: 2vh;
+  line-height: 4.5vh;
+  font-size: 3vh;
+  font-weight: 800;
+}
+.k-pause {
+  pointer-events: auto;
+  width: 8vh;
+  height: 8vh;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(42, 19, 96, 0.6);
+  color: #fff;
+  font-size: 3vh;
+  cursor: pointer;
+}
+.k-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  background: rgba(42, 19, 96, 0.8);
+  border-radius: 4vh;
+  padding: 3vh 6vh;
+  text-align: center;
+}
+.k-banner b {
+  font: 800 5vh Syne, Outfit, sans-serif;
+}
+.k-banner span {
+  font-size: 2.6vh;
+}
+.k-stars {
+  display: flex;
+  gap: 2vh;
+  font-size: 14vh;
+  color: #e4defa;
+}
+.k-stars span {
+  display: inline-flex;
+}
+.k-stars .got {
+  color: #ffc21a;
+  animation: k-star 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  filter: drop-shadow(0 6px 0 #d18a00);
+}
+.k-big-score {
+  font: 800 8vh Syne, Outfit, sans-serif;
+  margin: 0;
+  line-height: 1;
+}
+.k-big-score small {
+  font: 700 2.8vh Outfit, sans-serif;
+  color: #7a6aa8;
+}
+@keyframes k-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-1.5vh) rotate(1deg);
+  }
+}
+@keyframes k-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+@keyframes k-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes k-star {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .k-cards {
+    flex-wrap: wrap;
+  }
+  .k-card,
+  .k-runner {
+    max-width: none;
+    flex-basis: 40%;
+  }
+  .k-setup {
+    flex-direction: column-reverse;
+  }
+  .k-logo {
+    font-size: 11vh;
+  }
+}
+.kids-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 50;
+  pointer-events: none;
+}

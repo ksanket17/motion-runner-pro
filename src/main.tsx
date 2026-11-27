@@ -1,12 +1,19 @@
 import { StrictMode, Component, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { registerSW } from "virtual:pwa-register";
-import { RunnerApp } from "@/components/runner-app";
+import { KidsApp } from "@/components/kids-app";
+import { PhonePad } from "@/components/phone-pad";
 import "./styles.css";
 
 function roomFromUrl(): string {
   const raw = new URLSearchParams(window.location.search).get("room") ?? "";
   return raw.replace(/[^a-zA-Z0-9]/g, "").slice(0, 4).toUpperCase();
+}
+
+function Root() {
+  const room = roomFromUrl();
+  if (room.length === 4) return <PhonePad initialCode={room} onClose={() => window.location.replace(import.meta.env.BASE_URL)} />;
+  return <KidsApp />;
 }
 
 class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -42,7 +49,13 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Boundary>
-      <RunnerApp room={roomFromUrl()} />
+      <Root />
     </Boundary>
   </StrictMode>,
 );
+
+// The boot watchdog in index.html shows "Still loading…" until this flag is set.
+// Set it once React has painted, for every screen (the phone controller has no game loop).
+requestAnimationFrame(() => {
+  (window as unknown as { __mrpReady?: boolean }).__mrpReady = true;
+});

@@ -188,6 +188,11 @@ export class PoseTracker {
     return this.dbg;
   }
 
+  /** Everyone currently in view (raw, un-mirrored camera coords). */
+  people(): Landmark[][] {
+    return this.lastAll;
+  }
+
   /** Forget what was learned about this player's movement. */
   resetProfile(): void {
     this.profile = { jump: 1, duck: 1, lane: 1, samples: 0 };
@@ -559,3 +564,19 @@ export const BONES: [number, number][] = [
   [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28],
   [27, 31], [28, 32],
 ];
+
+/** The 13 joints the kids games use, in wire order. */
+export const KID_JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28] as const;
+
+/** Pack people into compact integers for the phone → TV relay. */
+export function packPeople(all: Landmark[][]): number[][] {
+  return all.slice(0, 3).map((lm) => {
+    const out: number[] = [];
+    for (const i of KID_JOINTS) {
+      const p = lm[i];
+      if (!p || (p.visibility ?? 1) < 0.35) out.push(-1, -1);
+      else out.push(Math.round(Math.max(0, Math.min(1, p.x)) * 1000), Math.round(Math.max(0, Math.min(1, p.y)) * 1000));
+    }
+    return out;
+  });
+}

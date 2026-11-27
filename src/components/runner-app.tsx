@@ -49,7 +49,7 @@ function useSave(): [SaveData, () => void] {
   return [getSave(), () => setTick((t) => t + 1)];
 }
 
-export function RunnerApp({ room = "" }: { room?: string }) {
+export function RunnerApp({ room = "", sharedRoom, onHome }: { room?: string; sharedRoom?: string; onHome?: () => void }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const gameRef = useRef<GameHandle | null>(null);
@@ -59,7 +59,7 @@ export function RunnerApp({ room = "" }: { room?: string }) {
   const [pad, setPad] = useState(room.length === 4);
   const [mode, setMode] = useState<Mode>("runner");
   const [panel, setPanel] = useState<Panel>(null);
-  const [hostCode, setHostCode] = useState<string | null>(null);
+  const [hostCode, setHostCode] = useState<string | null>(sharedRoom ?? null);
   const [qr, setQr] = useState("");
   const [phoneLink, setPhoneLink] = useState<"wait" | "live" | "down">("wait");
   const [save] = useSave();
@@ -123,7 +123,7 @@ export function RunnerApp({ room = "" }: { room?: string }) {
 
   const openPhoneLink = () => {
     setPhoneLink("wait");
-    setHostCode(makeCode());
+    setHostCode(sharedRoom ?? makeCode());
     setPanel("phone");
   };
 
@@ -346,6 +346,11 @@ export function RunnerApp({ room = "" }: { room?: string }) {
               <span className="chip">Lv {save.level} · ×{save.level}</span>
             </div>
             <div className="row">
+              {onHome ? (
+                <button type="button" className="btn btn-sm" onClick={onHome}>
+                  ← All games
+                </button>
+              ) : null}
               {install.canInstall ? (
                 <button type="button" className="btn btn-sm" onClick={install.install}>
                   <Download size={16} /> Install app
@@ -416,9 +421,9 @@ export function RunnerApp({ room = "" }: { room?: string }) {
 
       {/* Panels */}
       {panel && (phase === "menu" || phase === "boot" || panel === "phone") ? (
-        <Overlay onClose={() => { setPanel(null); if (panel === "phone" && phoneLink !== "live") setHostCode(null); }}>
+        <Overlay onClose={() => { setPanel(null); if (panel === "phone" && phoneLink !== "live" && !sharedRoom) setHostCode(null); }}>
           <div className="panel wide">
-            <button type="button" aria-label="Close" className="btn-icon close" onClick={() => { setPanel(null); if (panel === "phone" && phoneLink !== "live") setHostCode(null); }}>
+            <button type="button" aria-label="Close" className="btn-icon close" onClick={() => { setPanel(null); if (panel === "phone" && phoneLink !== "live" && !sharedRoom) setHostCode(null); }}>
               <X size={20} />
             </button>
             {panel === "missions" ? (

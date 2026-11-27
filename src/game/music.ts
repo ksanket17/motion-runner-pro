@@ -5,7 +5,7 @@
  * A low-pass "muffle" sweeps in on stumbles, pauses and game over.
  */
 
-export type MusicState = { intensity: number; tempo: number; muffle: boolean; on: boolean };
+export type MusicState = { intensity: number; tempo: number; muffle: boolean; on: boolean; mood?: "runner" | "kids" };
 
 // A minor: Am – F – C – G (i – VI – III – VII), one chord per bar
 const CHORDS = [
@@ -21,6 +21,21 @@ const LEAD = [
   [12, -1, 16, -1, 19, -1, 16, -1, 12, -1, 19, -1, 16, 15, -1, -1],
   [12, -1, 16, 19, -1, 16, -1, 12, 14, -1, 16, -1, 19, -1, 21, -1],
   [12, -1, 16, -1, 19, 21, -1, 19, -1, 16, -1, 14, 12, -1, -1, -1],
+];
+
+// Kids mood: bright C major — C – G – Am – F
+const K_CHORDS = [
+  [60, 64, 67],
+  [59, 62, 67],
+  [57, 60, 64],
+  [57, 60, 65],
+];
+const K_ROOTS = [36, 31, 33, 29];
+const K_LEAD = [
+  [16, -1, 19, -1, 24, -1, 19, -1, 16, -1, 14, -1, 12, -1, -1, -1],
+  [14, -1, 19, -1, 23, -1, 19, -1, 14, -1, 16, -1, 19, -1, -1, -1],
+  [12, -1, 16, -1, 19, -1, 24, -1, 21, -1, 19, -1, 16, -1, -1, -1],
+  [17, -1, 16, -1, 14, -1, 12, -1, 14, -1, 16, -1, 19, -1, -1, -1],
 ];
 
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
@@ -39,6 +54,16 @@ export class Music {
   private bar = 0;
   private level = 0;
   private padVoices: { osc: OscillatorNode[]; gain: GainNode } | null = null;
+  private mood: "runner" | "kids" = "runner";
+  private get chords() {
+    return this.mood === "kids" ? K_CHORDS : CHORDS;
+  }
+  private get roots() {
+    return this.mood === "kids" ? K_ROOTS : ROOTS;
+  }
+  private get lead() {
+    return this.mood === "kids" ? K_LEAD : LEAD;
+  }
 
   constructor(
     private ctx: AudioContext,
@@ -96,6 +121,7 @@ export class Music {
   update(s: MusicState): void {
     const t = this.ctx.currentTime;
     this.level = s.on ? s.intensity : -1;
+    this.mood = s.mood ?? "runner";
     this.filter.frequency.setTargetAtTime(s.muffle ? 520 : s.intensity >= 4 ? 18000 : 9000 + s.intensity * 2000, t, s.muffle ? 0.05 : 0.25);
     if (!s.on) {
       this.stopPad(t);
@@ -121,15 +147,15 @@ export class Music {
     if (st === 0) this.pad(when, bar, spb * 16);
     // soft arp always (menus included)
     if (st % 2 === 0) {
-      const ch = CHORDS[bar]!;
+      const ch = this.chords[bar]!;
       const n = ch[(st / 2) % 3]! + (st >= 8 ? 12 : 0);
-      this.pluck(when, mtof(n + 12), L <= 0 ? 0.035 : 0.045, spb * 1.5, "triangle", true);
+      this.pluck(when, mtof(n + 12), L <= 0 ? 0.035 : 0.045, spb * 1.5, this.mood === "kids" ? "sine" : "triangle", true);
     }
     if (L >= 1) {
       if (st % 4 === 0) this.kick(when);
       // offbeat octave bass
       if (st % 2 === 0) {
-        const root = ROOTS[bar]!;
+        const root = this.roots[bar]!;
         this.bass(when, mtof(root + (st % 4 === 2 ? 12 : 0)), spb * 1.8);
       }
     }
@@ -138,10 +164,10 @@ export class Music {
       if (st === 4 || st === 12) this.clap(when);
     }
     if (L >= 3) {
-      const m = LEAD[bar]![st]!;
-      if (m >= 0) this.pluck(when, mtof(ROOTS[bar]! + 24 + m), 0.07, spb * 2.2, "sawtooth", true);
+      const m = this.lead[bar]![st]!;
+      if (m >= 0) this.pluck(when, mtof(this.roots[bar]! + 24 + m), this.mood === "kids" ? 0.06 : 0.07, spb * 2.2, this.mood === "kids" ? "square" : "sawtooth", true);
     }
-    if (L >= 4 && st % 4 === 2) this.pluck(when, mtof(ROOTS[bar]! + 48), 0.02, spb, "square", true);
+    if (L >= 4 && st % 4 === 2) this.pluck(when, mtof(this.roots[bar]! + 48), 0.02, spb, "square", true);
   }
 
   private pad(when: number, bar: number, dur: number): void {
@@ -158,7 +184,7 @@ export class Music {
     lp.connect(this.out);
     lp.connect(this.verbSend);
     const osc: OscillatorNode[] = [];
-    for (const n of CHORDS[bar]!) {
+    for (const n of this.chords[bar]!) {
       for (const det of [-7, 7]) {
         const o = ctx.createOscillator();
         o.type = "sawtooth";

@@ -1,4 +1,21 @@
-# Motion Runner Pro
+# Motion Party (with Motion Runner Pro)
+
+Body-controlled games for the TV, made for kids first. Kids see a cartoon version of themselves mirroring their moves, with no reading needed. Spoken instructions and a short demo before every round show what to do.
+
+| Game | Ages | What you do |
+|---|---|---|
+| **Bubble Pop** | 3+ | Pop floating bubbles with your hands (gold = +3) |
+| **Fruit Chop** | 4+ | Swipe to chop flying fruit; the spiky ball just says "oops" |
+| **Copy Me** | 4+ | Match the pose shape. Your arms turn green when they're right. |
+| **Runner** | 7+ | The 3D endless runner below |
+
+- 60-second rounds, 1–3 stars, confetti, best scores, and no losing
+- Two kids can play together (each gets their own colour)
+- Pick games by **holding a hand over a card** (Kinect-style), with the TV remote, or by touch/mouse
+- **Phone as camera**: the phone sends only body outlines (13 points per child), never video. The TV keeps its own pairing code, so a phone that joined once can rejoin.
+
+---
+
 
 A 3D endless runner you control with your body. Jump over hurdles, crouch under beams, and step or lean to switch lanes. Use the TV or laptop camera, or prop up a phone as the camera. It's an installable PWA with no server and no accounts, and camera frames never leave the device.
 
