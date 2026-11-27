@@ -28,7 +28,7 @@ export class Bodies {
   private targets = new Map<number, Target>();
   private nextId = 1;
   private pointer: { x: number; y: number; t: number; down: boolean } | null = null;
-  lastData = 0;
+  lastData = -Infinity;
 
   /**
    * Feed one camera frame of people. `raw` is per person 13 joints × (x, y)

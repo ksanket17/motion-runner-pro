@@ -144,6 +144,8 @@ export class RoomBus {
       xs,
       calib: typeof msg.calib === "number" ? Math.max(0, Math.min(1, msg.calib)) : undefined,
       framing: typeof msg.framing === "string" ? msg.framing.slice(0, 16) : undefined,
+      cmd: msg.cmd === "pause" || msg.cmd === "menu" ? msg.cmd : undefined,
+      cmdSeq: typeof msg.cmdSeq === "number" ? msg.cmdSeq : undefined,
       ar: typeof msg.ar === "number" && msg.ar > 0.3 && msg.ar < 3 ? msg.ar : undefined,
       lm: Array.isArray(msg.lm)
         ? msg.lm

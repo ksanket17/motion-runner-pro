@@ -10,6 +10,7 @@ type Props = { initialCode?: string; onClose: () => void };
 export function PhonePad({ initialCode = "", onClose }: Props) {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const trackerRef = useRef<PoseTracker | null>(null);
+  const cmdRef = useRef<{ cmd: "pause" | "menu" | undefined; seq: number }>({ cmd: undefined, seq: 0 });
   const [code, setCode] = useState(initialCode);
   const [joined, setJoined] = useState(initialCode.length === 4);
   const [link, setLink] = useState<"connecting" | "linked" | "down">("connecting");
@@ -58,7 +59,7 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
           const dbg = tracker.debug;
           const steps = frame.runners.map((r) => r.steps);
           const xs = frame.runners.map((r) => r.x);
-          const key = `${s.lane}|${s.duck}|${jumpSeq}|${steps.join(",")}|${dbg.framing}|${Math.round(dbg.calib * 10)}`;
+          const key = `${s.lane}|${s.duck}|${jumpSeq}|${steps.join(",")}|${dbg.framing}|${Math.round(dbg.calib * 10)}|${cmdRef.current.seq}`;
           // Send immediately on any change, otherwise a 5 Hz keep-alive.
           // Body outlines stream at ~15 fps for the kids games; controls go out instantly on change.
           if (key !== lastKey || now - lastSend > 66) {
@@ -75,6 +76,8 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
               calib: dbg.calib,
               framing: dbg.framing,
               lm: packPeople(tracker.people()),
+              cmd: cmdRef.current.cmd,
+              cmdSeq: cmdRef.current.seq,
               ar: video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 0.75,
             });
           }
@@ -163,6 +166,14 @@ export function PhonePad({ initialCode = "", onClose }: Props) {
           ) : (
             <p className="muted">Jumps sent: {status.jumps}{status.taps.length ? ` · taps ${status.taps.join(" · ")}` : ""}</p>
           )}
+          <div className="pad-actions">
+            <button type="button" className="btn" onClick={() => (cmdRef.current = { cmd: "pause", seq: cmdRef.current.seq + 1 })}>
+              ❚❚ Pause
+            </button>
+            <button type="button" className="btn" onClick={() => (cmdRef.current = { cmd: "menu", seq: cmdRef.current.seq + 1 })}>
+              ⌂ Menu
+            </button>
+          </div>
           <p className="muted small">Stand the phone below the TV, facing the players. Keep this screen open and watch the TV.</p>
         </div>
       </div>

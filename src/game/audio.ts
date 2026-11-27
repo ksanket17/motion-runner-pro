@@ -1,4 +1,5 @@
 import { Music, type MusicState } from "@/game/music";
+import { KidsMusic, type KidsMusicState } from "@/game/kids-music";
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -11,6 +12,7 @@ export class AudioEngine {
   private step = 0;
   private musicDuck = 1;
   private track: Music | null = null;
+  private kidsTrack: KidsMusic | null = null;
 
   unlock(): void {
     if (!this.ctx) {
@@ -23,6 +25,7 @@ export class AudioEngine {
       this.sfx.connect(this.master);
       this.master.connect(this.ctx.destination);
       this.track = new Music(this.ctx, this.music);
+      this.kidsTrack = new KidsMusic(this.ctx, this.music);
       this.apply();
     }
     if (this.ctx.state === "suspended") void this.ctx.resume();
@@ -52,6 +55,12 @@ export class AudioEngine {
   score(state: MusicState): void {
     if (!this.track || !this.ctx || this.ctx.state !== "running") return;
     this.track.update({ ...state, on: state.on && this.musicVol > 0.01 });
+  }
+
+  /** Drive the kids soundtrack (call every frame). */
+  kids(state: KidsMusicState): void {
+    if (!this.kidsTrack || !this.ctx || this.ctx.state !== "running") return;
+    this.kidsTrack.update({ ...state, on: state.on && this.musicVol > 0.01 });
   }
 
   /** Legacy simple beat (used by Spot Sprint). */

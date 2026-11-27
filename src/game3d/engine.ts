@@ -27,6 +27,9 @@ export type RemoteInput = {
   lm?: number[][];
   /** Camera aspect (w/h) for the outlines. */
   ar?: number;
+  /** Button presses from the phone: bump the seq to send again. */
+  cmd?: "pause" | "menu";
+  cmdSeq?: number;
 };
 
 export type GameHandle = {

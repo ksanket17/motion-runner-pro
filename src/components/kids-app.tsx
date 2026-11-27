@@ -70,7 +70,14 @@ export function KidsApp() {
   // ── phone link: always listening on this TV's code ──
   useEffect(() => {
     if (screen === "runner") return;
+    let lastCmd = -1;
     const l = new PhoneLink(code, (m: RemoteInput) => {
+      if (typeof m.cmdSeq === "number" && m.cmdSeq !== lastCmd) {
+        // the first message only sets the baseline (so a reconnect doesn't replay an old press)
+        const first = lastCmd === -1;
+        lastCmd = m.cmdSeq;
+        if (!first && m.cmd) window.dispatchEvent(new CustomEvent("mrp-cmd", { detail: m.cmd }));
+      }
       if (m.lm && m.lm.length) {
         const { W, H } = size.current;
         bodies.feed(
@@ -187,6 +194,46 @@ export function KidsApp() {
     setScreen("results");
   }, [fx, setScreen]);
 
+  const pauseGame = useCallback((on: boolean) => {
+    const s = st.current.screen;
+    if (s !== "play" && s !== "intro") return;
+    st.current.paused = on;
+    setPaused(on);
+    if (on) say("Paused");
+  }, []);
+
+  const toMenu = useCallback(() => {
+    st.current.paused = false;
+    setPaused(false);
+    window.speechSynthesis?.cancel();
+    setScreen("home");
+  }, [setScreen]);
+
+  // phone buttons
+  useEffect(() => {
+    const on = (e: Event) => {
+      const cmd = (e as CustomEvent<string>).detail;
+      if (cmd === "menu") toMenu();
+      else if (st.current.screen === "play" || st.current.screen === "intro") pauseGame(!st.current.paused);
+    };
+    window.addEventListener("mrp-cmd", on);
+    return () => window.removeEventListener("mrp-cmd", on);
+  }, [toMenu, pauseGame]);
+
+  // TV remotes' Back button often navigates the page back — catch that and pause instead
+  useEffect(() => {
+    if (screen !== "play" && screen !== "intro") return;
+    history.pushState({ mrpGame: true }, "");
+    const onPop = () => {
+      if (st.current.screen === "play" || st.current.screen === "intro") {
+        pauseGame(true);
+        history.pushState({ mrpGame: true }, "");
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [screen, pauseGame]);
+
   // ── keyboard / TV remote ──
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -199,12 +246,16 @@ export function KidsApp() {
         say("Hi! Pick a game. Hold your hand over it, or press OK.");
         return;
       }
-      if (e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.keyCode === 461) {
+      if (e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack" || e.keyCode === 461 || e.keyCode === 10009) {
         e.preventDefault();
-        if (s === "play" || s === "intro") {
-          st.current.paused = !st.current.paused;
-          setPaused(st.current.paused);
-        } else if (s !== "home") setScreen("home");
+        if (s === "play" || s === "intro") pauseGame(!st.current.paused);
+        else if (s !== "home") setScreen("home");
+        return;
+      }
+      // remote OK/Enter during a round (nothing focused) opens the pause menu
+      if ((s === "play" || s === "intro") && !st.current.paused && (e.key === "Enter" || e.keyCode === 13) && !(document.activeElement instanceof HTMLButtonElement)) {
+        e.preventDefault();
+        pauseGame(true);
         return;
       }
       // arrow-key focus moving between big buttons (TV remotes)
@@ -239,11 +290,17 @@ export function KidsApp() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [unlock, setScreen]);
+  }, [unlock, setScreen, pauseGame]);
 
   // focus first button when a menu appears (remote users)
   useEffect(() => {
-    const id = window.setTimeout(() => document.querySelector<HTMLElement>("[data-nav]")?.focus(), 80);
+    const id = window.setTimeout(() => {
+      if ((screen === "play" || screen === "intro") && !paused) {
+        (document.activeElement as HTMLElement | null)?.blur?.();
+        return;
+      }
+      document.querySelector<HTMLElement>("[data-nav]")?.focus();
+    }, 80);
     return () => window.clearTimeout(id);
   }, [screen, paused]);
 
@@ -345,18 +402,22 @@ export function KidsApp() {
       // hand-hover selection on menus (Kinect-style); hands drawn above the menu cards
       const menu = S.screen === "home" || S.screen === "results" || S.screen === "setup" || S.paused;
       if (menu) for (const p of real) drawHands(tctx, p, t);
-      if (menu && real.length) {
+      // grace period after any screen change, so arms still moving from a round can't press anything
+      const graceOver = S.phaseT > 2.5 || S.paused;
+      if (menu && real.length && graceOver) {
         const els = Array.from(document.querySelectorAll<HTMLElement>("[data-hover]"));
         const touched = new Set<string>();
         for (const p of real) {
           for (const h of p.hands) {
             if (!h.ok) continue;
+            // only a deliberate, fairly still hand counts — not a swipe passing through
+            const steady = h.speed < Math.max(40, p.size) * 5;
             for (const el of els) {
               const r = el.getBoundingClientRect();
               if (h.x >= r.left && h.x <= r.right && h.y >= r.top && h.y <= r.bottom) {
                 const id = el.dataset.hover!;
                 touched.add(id);
-                const v2 = (hover.current.get(id) ?? 0) + dt / 1.4;
+                const v2 = (hover.current.get(id) ?? 0) + (steady ? dt / 2 : 0);
                 hover.current.set(id, v2);
                 // filling ring around the hand
                 tctx.strokeStyle = "#ffd23c";
@@ -378,7 +439,15 @@ export function KidsApp() {
       }
 
       // music
-      audio.current?.score({ intensity: S.screen === "play" ? (S.left < 15 ? 3 : 2) : 0, tempo: S.screen === "play" ? 120 + (S.left < 15 ? 10 : 0) : 108, muffle: S.paused, on: S.screen !== "start", mood: "kids" });
+      // soundtrack: each game has its own song; it builds verse → chorus → final-seconds rush
+      const inGame = (S.screen === "intro" || S.screen === "play") && g;
+      const played = ROUND - S.left;
+      audio.current?.kids({
+        song: inGame ? g!.id : "menu",
+        level: S.screen === "play" ? (S.left <= 10 ? 3 : played < 8 ? 1 : 2) : 0,
+        muffle: S.paused || (S.screen === "play" && S.noBody > 1.2),
+        on: S.screen !== "start",
+      });
 
       if (now - hudAt > 120) {
         hudAt = now;
@@ -474,7 +543,7 @@ export function KidsApp() {
               <span className="k-hover" />
             </button>
           </div>
-          <p className="k-tip">✋ Hold your hand over a game to start it — or use the remote</p>
+          <p className="k-tip">✋ Hold your hand still over a game to start it — or use the remote</p>
         </div>
       ) : null}
 
@@ -529,8 +598,8 @@ export function KidsApp() {
               <span style={{ width: `${(hud.left / ROUND) * 100}%`, background: hud.left <= 10 ? "#ff8a2a" : "#5be37a" }} />
               <b>{hud.left}</b>
             </div>
-            <button type="button" className="k-pause" aria-label="Pause" onClick={() => { st.current.paused = true; setPaused(true); }}>
-              ❚❚
+            <button type="button" className="k-menu-btn" data-nav onClick={() => pauseGame(true)}>
+              ❚❚ Menu
             </button>
           </div>
           {hud.noBody ? (
@@ -547,12 +616,12 @@ export function KidsApp() {
           <div className="k-panel k-center">
             <h2 className="k-h2">Paused</h2>
             <div className="k-row">
-              <button type="button" className="k-btn" data-nav data-hover="resume" onClick={() => { st.current.paused = false; setPaused(false); }}>
-                Keep playing
+              <button type="button" className="k-btn" data-nav data-hover="resume" onClick={() => pauseGame(false)}>
+                ▶ Keep playing
                 <span className="k-hover" />
               </button>
-              <button type="button" className="k-btn k-btn-ghost" data-nav data-hover="home" onClick={() => { st.current.paused = false; setPaused(false); setScreen("home"); }}>
-                Games
+              <button type="button" className="k-btn k-btn-ghost" data-nav data-hover="menu" onClick={toMenu}>
+                ⌂ Back to games
                 <span className="k-hover" />
               </button>
             </div>

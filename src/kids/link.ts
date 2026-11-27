@@ -30,7 +30,7 @@ export function phoneUrl(code: string): string {
 /** Listens for a phone on this TV's code. */
 export class PhoneLink {
   private bus: RoomBus | null = null;
-  lastMsg = 0;
+  lastMsg = -Infinity;
   status: "wait" | "linked" | "down" = "wait";
 
   constructor(
