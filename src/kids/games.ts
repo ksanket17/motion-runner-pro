@@ -1,12 +1,15 @@
 import type { AudioEngine } from "@/game/audio";
 import { J, type Person, type Pt } from "@/kids/body";
-import { background, drawAvatar, drawBubble, drawFruit, drawHands, drawPoseFigure, Fx, star, type Ctx, type FruitKind } from "@/kids/draw";
+import { background, drawAvatar, drawBubble, drawFruit, drawHands, drawPoseFigure, Fx, star, type Ctx, type FruitKind, type Theme } from "@/kids/draw";
+import { DanceParty, FunnyMirror, Goalie, WhackAMole } from "@/kids/games2";
 
-export type GameId = "bubbles" | "fruit" | "copy";
+export type GameId = "bubbles" | "fruit" | "copy" | "mirror" | "dance" | "moles" | "goalie";
 
 export interface KidGame {
   readonly id: GameId;
-  readonly theme: "sky" | "kitchen" | "stage";
+  readonly theme: Theme;
+  /** Free play with no timer or score (Funny Mirror). */
+  readonly untimed?: boolean;
   score: number;
   /** Spoken + shown before the round. */
   readonly instruction: string;
@@ -16,11 +19,18 @@ export interface KidGame {
   demo(ctx: Ctx, t: number, W: number, H: number): void;
 }
 
-export const GAME_INFO: Record<GameId, { title: string; age: string; color: string; instruction: string }> = {
-  bubbles: { title: "Bubble Pop", age: "3+", color: "#3cc8ff", instruction: "Pop the bubbles with your hands!" },
-  fruit: { title: "Fruit Chop", age: "4+", color: "#ff8a2a", instruction: "Swipe your hands to chop the fruit! Don't touch the spiky ball." },
-  copy: { title: "Copy Me", age: "4+", color: "#a259ff", instruction: "Copy the shape! Make your body match it." },
+export const GAME_INFO: Record<GameId, { title: string; age: string; color: string; instruction: string; song: "bubbles" | "fruit" | "copy" | "anthem" }> = {
+  mirror: { title: "Funny Mirror", age: "2+", color: "#ff5ca8", instruction: "Funny Mirror! Move around and see your costume. Touch the star for a new one!", song: "bubbles" },
+  bubbles: { title: "Bubble Pop", age: "3+", color: "#3cc8ff", instruction: "Pop the bubbles with your hands!", song: "bubbles" },
+  moles: { title: "Whack-a-Mole", age: "3+", color: "#5be37a", instruction: "Whack-a-Mole! Bonk the moles with your hands. Don't bonk the bunny!", song: "fruit" },
+  fruit: { title: "Fruit Chop", age: "4+", color: "#ff8a2a", instruction: "Swipe your hands to chop the fruit! Don't touch the spiky ball.", song: "fruit" },
+  dance: { title: "Dance Party", age: "4+", color: "#ffd23c", instruction: "Dance Party! Touch the glowing circles when the rings shrink, right on the beat!", song: "copy" },
+  goalie: { title: "Goalie", age: "4+", color: "#3cc8ff", instruction: "Goalie! Stop the balls with your hands. Watch the ring!", song: "anthem" },
+  copy: { title: "Copy Me", age: "4+", color: "#a259ff", instruction: "Copy the shape! Make your body match it.", song: "copy" },
 };
+
+/** Order of the cards on the home screen. */
+export const GAME_ORDER: GameId[] = ["mirror", "bubbles", "moles", "fruit", "dance", "goalie", "copy"];
 
 function handR(p: Person): number {
   return p.pointer ? 34 : Math.max(40, p.size) * 0.3;
@@ -469,7 +479,20 @@ function ease(f: number): number {
 }
 
 export function makeGame(id: GameId, say: (s: string) => void): KidGame {
-  if (id === "bubbles") return new BubblePop();
-  if (id === "fruit") return new FruitChop();
-  return new CopyMe(say);
+  switch (id) {
+    case "bubbles":
+      return new BubblePop();
+    case "fruit":
+      return new FruitChop();
+    case "mirror":
+      return new FunnyMirror(say);
+    case "dance":
+      return new DanceParty();
+    case "moles":
+      return new WhackAMole();
+    case "goalie":
+      return new Goalie();
+    default:
+      return new CopyMe(say);
+  }
 }

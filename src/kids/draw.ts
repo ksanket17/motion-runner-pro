@@ -468,7 +468,9 @@ export class Fx {
 
 const bgCache = new Map<string, HTMLCanvasElement>();
 
-export function background(ctx: Ctx, theme: "sky" | "kitchen" | "stage" | "home", W: number, H: number, t: number): void {
+export type Theme = "sky" | "kitchen" | "stage" | "home" | "garden" | "pitch" | "disco" | "mirror";
+
+export function background(ctx: Ctx, theme: Theme, W: number, H: number, t: number): void {
   const key = `${theme}-${W}-${H}`;
   let c = bgCache.get(key);
   if (!c) {
@@ -482,7 +484,46 @@ export function background(ctx: Ctx, theme: "sky" | "kitchen" | "stage" | "home"
   }
   ctx.drawImage(c, 0, 0);
   // gentle moving touches
-  if (theme === "sky" || theme === "home") {
+  if (theme === "disco") {
+    // floor tiles pulse, mirror-ball glints
+    const rows = 4;
+    const cols = 10;
+    const top = H * 0.78;
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const on = (Math.floor(t * 2.2) + r + c) % 3 === 0;
+        if (!on) continue;
+        ctx.fillStyle = ["rgba(255,92,168,0.45)", "rgba(60,200,255,0.45)", "rgba(255,210,60,0.45)"][(r + c) % 3]!;
+        const y0 = top + (r * (H - top)) / rows;
+        const y1 = top + ((r + 1) * (H - top)) / rows;
+        const w0 = W * (0.7 + r * 0.1);
+        const w1 = W * (0.7 + (r + 1) * 0.1);
+        const x0 = W / 2 - w0 / 2 + (c * w0) / cols;
+        const x1 = W / 2 - w1 / 2 + (c * w1) / cols;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x0 + w0 / cols, y0);
+        ctx.lineTo(x1 + w1 / cols, y1);
+        ctx.lineTo(x1, y1);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    for (let i = 0; i < 18; i += 1) {
+      const a = t * 0.6 + i * 2.4;
+      const x = W / 2 + Math.cos(a) * W * 0.45;
+      const y = H * 0.35 + Math.sin(a * 1.3) * H * 0.3;
+      ctx.fillStyle = `rgba(255,255,255,${0.25 + 0.25 * Math.sin(t * 5 + i)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#d8dde8";
+    ctx.beginPath();
+    ctx.arc(W / 2, H * 0.06, H * 0.05, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (theme === "sky" || theme === "home" || theme === "garden" || theme === "mirror") {
     ctx.fillStyle = "rgba(255,255,255,0.9)";
     for (let i = 0; i < 4; i += 1) {
       const x = ((t * (12 + i * 5) + i * W * 0.3) % (W + 400)) - 200;
@@ -526,6 +567,113 @@ function paint(g: Ctx, theme: string, W: number, H: number): void {
       g.closePath();
       g.fill();
     });
+  } else if (theme === "garden") {
+    const s = g.createLinearGradient(0, 0, 0, H);
+    s.addColorStop(0, "#7fd6ff");
+    s.addColorStop(0.5, "#c8f1ff");
+    s.addColorStop(0.52, "#8ee07a");
+    s.addColorStop(1, "#4fb64a");
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H);
+    // fence
+    g.fillStyle = "#fff4dc";
+    for (let x = 0; x < W; x += H * 0.06) {
+      g.beginPath();
+      g.moveTo(x, H * 0.52);
+      g.lineTo(x, H * 0.43);
+      g.lineTo(x + H * 0.02, H * 0.41);
+      g.lineTo(x + H * 0.04, H * 0.43);
+      g.lineTo(x + H * 0.04, H * 0.52);
+      g.closePath();
+      g.fill();
+    }
+    g.fillRect(0, H * 0.45, W, H * 0.015);
+    // flowers
+    for (let i = 0; i < 40; i += 1) {
+      const x = (i * 137.5) % W;
+      const y = H * (0.6 + ((i * 53) % 37) / 100);
+      g.fillStyle = ["#ff5ca8", "#ffd23c", "#ffffff", "#a259ff"][i % 4]!;
+      for (let k = 0; k < 5; k += 1) {
+        g.beginPath();
+        g.arc(x + Math.cos((k * Math.PI * 2) / 5) * 6, y + Math.sin((k * Math.PI * 2) / 5) * 6, 5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "#ffb020";
+      g.beginPath();
+      g.arc(x, y, 4, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (theme === "pitch") {
+    // stadium crowd
+    const s = g.createLinearGradient(0, 0, 0, H * 0.4);
+    s.addColorStop(0, "#1b2a5a");
+    s.addColorStop(1, "#33478f");
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H * 0.4);
+    for (let i = 0; i < 900; i += 1) {
+      g.fillStyle = ["#ff5ca8", "#ffd23c", "#ffffff", "#3cc8ff", "#ff8a2a"][i % 5]!;
+      g.globalAlpha = 0.55;
+      g.beginPath();
+      g.arc(Math.random() * W, H * 0.04 + Math.random() * H * 0.32, 3 + Math.random() * 2, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // grass stripes (perspective)
+    for (let i = 0; i < 10; i += 1) {
+      const y0 = H * 0.4 + ((H * 0.6) * i ** 1.6) / 10 ** 1.6;
+      const y1 = H * 0.4 + ((H * 0.6) * (i + 1) ** 1.6) / 10 ** 1.6;
+      g.fillStyle = i % 2 ? "#3fae4a" : "#4cc257";
+      g.fillRect(0, y0, W, y1 - y0 + 1);
+    }
+    // far goal + penalty spot
+    g.strokeStyle = "rgba(255,255,255,0.85)";
+    g.lineWidth = 3;
+    g.strokeRect(W / 2 - W * 0.06, H * 0.33, W * 0.12, H * 0.07);
+    g.beginPath();
+    g.ellipse(W / 2, H * 0.6, W * 0.22, H * 0.05, 0, 0, Math.PI * 2);
+    g.stroke();
+    // our goal: net behind the player, posts at the edges
+    g.strokeStyle = "rgba(255,255,255,0.18)";
+    g.lineWidth = 2;
+    for (let x = W * 0.05; x < W * 0.95; x += H * 0.045) {
+      g.beginPath();
+      g.moveTo(x, H * 0.15);
+      g.lineTo(x, H);
+      g.stroke();
+    }
+    for (let y = H * 0.15; y < H; y += H * 0.045) {
+      g.beginPath();
+      g.moveTo(W * 0.05, y);
+      g.lineTo(W * 0.95, y);
+      g.stroke();
+    }
+    g.fillStyle = "#ffffff";
+    g.fillRect(W * 0.03, H * 0.13, W * 0.02, H * 0.87);
+    g.fillRect(W * 0.95, H * 0.13, W * 0.02, H * 0.87);
+    g.fillRect(W * 0.03, H * 0.13, W * 0.94, H * 0.025);
+  } else if (theme === "disco") {
+    const s = g.createRadialGradient(W / 2, H * 0.3, H * 0.05, W / 2, H * 0.5, H);
+    s.addColorStop(0, "#3b1a78");
+    s.addColorStop(1, "#0d0626");
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = "#1a0d40";
+    g.fillRect(0, H * 0.78, W, H * 0.22);
+  } else if (theme === "mirror") {
+    const s = g.createLinearGradient(0, 0, W, H);
+    s.addColorStop(0, "#ff9ad5");
+    s.addColorStop(0.5, "#b38cff");
+    s.addColorStop(1, "#7fd6ff");
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H);
+    // mirror frame
+    g.strokeStyle = "rgba(255,255,255,0.7)";
+    g.lineWidth = H * 0.025;
+    g.beginPath();
+    g.ellipse(W / 2, H * 0.52, W * 0.42, H * 0.46, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "rgba(255,255,255,0.12)";
+    g.fill();
   } else if (theme === "kitchen") {
     const s = g.createLinearGradient(0, 0, 0, H);
     s.addColorStop(0, "#ffcf8a");

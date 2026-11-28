@@ -155,6 +155,49 @@ export class AudioEngine {
     this.noise(0.6, 0.05, 6000);
   }
 
+  bonk(): void {
+    this.tone({ type: "triangle", f0: 420, f1: 160, dur: 0.14, gain: 0.16 });
+    this.tone({ type: "sine", f0: 900, f1: 1400, dur: 0.06, gain: 0.06, delay: 0.03 });
+  }
+
+  roar(): void {
+    this.noise(0.6, 0.16, 300);
+    this.tone({ type: "sawtooth", f0: 110, f1: 70, dur: 0.6, gain: 0.08 });
+  }
+
+  beepBoop(): void {
+    this.tone({ type: "square", f0: 880, f1: 880, dur: 0.06, gain: 0.04 });
+    this.tone({ type: "square", f0: 660, f1: 660, dur: 0.06, gain: 0.04, delay: 0.08 });
+  }
+
+  whistle(): void {
+    this.tone({ type: "sine", f0: 2200, f1: 2500, dur: 0.25, gain: 0.06 });
+  }
+
+  kickBall(): void {
+    this.tone({ type: "sine", f0: 180, f1: 60, dur: 0.12, gain: 0.18 });
+    this.noise(0.05, 0.08, 1500);
+  }
+
+  crowd(): void {
+    this.noise(1.2, 0.12, 900);
+    this.noise(0.9, 0.06, 3000);
+  }
+
+  sparkle(): void {
+    [0, 0.05, 0.1].forEach((d, i) => this.tone({ type: "sine", f0: 1568 * 2 ** (i * 4 / 12), f1: 1568 * 2 ** (i * 4 / 12), dur: 0.12, gain: 0.04, delay: d }));
+  }
+
+  /** Audio clock + upcoming beat times from the kids soundtrack (for Dance Party). */
+  now(): number {
+    return this.ctx?.currentTime ?? performance.now() / 1000;
+  }
+
+  beats(n: number): { times: number[]; beat: number } {
+    if (!this.kidsTrack || !this.ctx || this.ctx.state !== "running") return { times: [], beat: 0.5 };
+    return { times: this.kidsTrack.upcomingBeats(n), beat: this.kidsTrack.beatLength };
+  }
+
   whoosh(): void {
     this.noise(0.25, 0.06, 1200);
   }

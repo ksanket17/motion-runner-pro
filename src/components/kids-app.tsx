@@ -5,7 +5,8 @@ import { PoseTracker, packPeople } from "@/game/pose";
 import type { RemoteInput } from "@/game3d/engine";
 import { Bodies } from "@/kids/body";
 import { background, drawAvatar, drawHands, Fx } from "@/kids/draw";
-import { GAME_INFO, makeGame, type GameId, type KidGame } from "@/kids/games";
+import { GAME_INFO, GAME_ORDER, makeGame, type GameId, type KidGame } from "@/kids/games";
+import type { FunnyMirror } from "@/kids/games2";
 import { PhoneLink, phoneUrl, tvRoom } from "@/kids/link";
 import { say } from "@/kids/voice";
 import { RunnerApp } from "@/components/runner-app";
@@ -384,11 +385,11 @@ export function KidsApp() {
           S.noBody = visible ? 0 : S.noBody + dt;
           const waiting = S.noBody > 1.2;
           if (!S.paused && !waiting) {
-            S.left -= dt;
+            if (!g.untimed) S.left -= dt;
             g.update(dt, t, people, W, H, fx, audio.current ?? new AudioEngine(), S.left);
           }
           g.draw(ctx, t, people, W, H);
-          if (S.left <= 0) finish();
+          if (S.left <= 0 && !g.untimed) finish();
         }
       } else {
         background(ctx, "home", W, H, t);
@@ -443,8 +444,8 @@ export function KidsApp() {
       const inGame = (S.screen === "intro" || S.screen === "play") && g;
       const played = ROUND - S.left;
       audio.current?.kids({
-        song: inGame ? g!.id : "menu",
-        level: S.screen === "play" ? (S.left <= 10 ? 3 : played < 8 ? 1 : 2) : 0,
+        song: inGame ? GAME_INFO[g!.id].song : "menu",
+        level: S.screen === "play" ? (g?.untimed ? 1 : S.left <= 10 ? 3 : played < 8 ? 1 : 2) : 0,
         muffle: S.paused || (S.screen === "play" && S.noBody > 1.2),
         on: S.screen !== "start",
       });
@@ -521,7 +522,7 @@ export function KidsApp() {
             </button>
           </div>
           <div className="k-cards">
-            {(["bubbles", "fruit", "copy"] as GameId[]).map((id) => (
+            {GAME_ORDER.map((id) => (
               <button key={id} type="button" className={`k-card k-${id}`} data-nav data-hover={id} onClick={() => pick(id)}>
                 <span className="k-card-art">
                   <CardArt id={id} />
@@ -591,13 +592,24 @@ export function KidsApp() {
       {screen === "play" && game ? (
         <>
           <div className="k-hud">
-            <div className="k-score">
-              <StarIcon /> {hud.score}
-            </div>
-            <div className="k-timer">
-              <span style={{ width: `${(hud.left / ROUND) * 100}%`, background: hud.left <= 10 ? "#ff8a2a" : "#5be37a" }} />
-              <b>{hud.left}</b>
-            </div>
+            {gameRef.current?.untimed ? (
+              <>
+                <button type="button" className="k-menu-btn k-next" data-nav onClick={() => (gameRef.current as FunnyMirror | null)?.next()}>
+                  ✨ New costume
+                </button>
+                <div style={{ flex: 1 }} />
+              </>
+            ) : (
+              <>
+                <div className="k-score">
+                  <StarIcon /> {hud.score}
+                </div>
+                <div className="k-timer">
+                  <span style={{ width: `${(hud.left / ROUND) * 100}%`, background: hud.left <= 10 ? "#ff8a2a" : "#5be37a" }} />
+                  <b>{hud.left}</b>
+                </div>
+              </>
+            )}
             <button type="button" className="k-menu-btn" data-nav onClick={() => pauseGame(true)}>
               ❚❚ Menu
             </button>
@@ -686,6 +698,50 @@ function CardArt({ id }: { id: GameId | "runner" }) {
         <ellipse cx="54" cy="22" rx="8" ry="4" fill="#3fbf4a" />
         <circle cx="85" cy="58" r="17" fill="#ffab2e" />
         <path d="M20 80 L104 18" stroke="#fff" strokeWidth="6" strokeLinecap="round" opacity=".85" />
+      </svg>
+    );
+  if (id === "mirror")
+    return (
+      <svg viewBox="0 0 120 90">
+        <ellipse cx="60" cy="47" rx="36" ry="40" fill="rgba(255,255,255,.25)" stroke="#fff" strokeWidth="4" />
+        <path d="M44 30 l6 -12 l10 9 l10 -9 l6 12 z" fill="#ffd23c" />
+        <circle cx="60" cy="46" r="13" fill="#ffd9b8" />
+        <circle cx="55" cy="44" r="2.5" fill="#2a1f3d" />
+        <circle cx="65" cy="44" r="2.5" fill="#2a1f3d" />
+        <path d="M54 51 q6 5 12 0" stroke="#2a1f3d" strokeWidth="2.5" fill="none" />
+        <path d="M96 16 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#fff" />
+      </svg>
+    );
+  if (id === "moles")
+    return (
+      <svg viewBox="0 0 120 90">
+        <ellipse cx="60" cy="74" rx="40" ry="11" fill="#5b3a1a" />
+        <ellipse cx="60" cy="52" rx="20" ry="22" fill="#8b5a3c" />
+        <ellipse cx="60" cy="60" rx="12" ry="10" fill="#d9b08c" />
+        <circle cx="53" cy="46" r="3" fill="#1d1030" />
+        <circle cx="67" cy="46" r="3" fill="#1d1030" />
+        <ellipse cx="60" cy="53" rx="4" ry="3" fill="#ff7aa8" />
+        <ellipse cx="60" cy="78" rx="40" ry="7" fill="#8a5a2b" />
+        <circle cx="96" cy="22" r="10" fill="#fff" />
+      </svg>
+    );
+  if (id === "dance")
+    return (
+      <svg viewBox="0 0 120 90">
+        <circle cx="32" cy="30" r="13" fill="#ff5ca8" />
+        <circle cx="32" cy="30" r="22" fill="none" stroke="#fff" strokeWidth="3" />
+        <circle cx="88" cy="30" r="13" fill="#3cc8ff" />
+        <circle cx="60" cy="68" r="13" fill="#ffd23c" />
+        <path d="M54 14 v18 a5 5 0 1 1 -3 -4 v-14 h12 v4z" fill="#fff" />
+      </svg>
+    );
+  if (id === "goalie")
+    return (
+      <svg viewBox="0 0 120 90">
+        <path d="M14 82 V16 H106 V82" fill="none" stroke="#fff" strokeWidth="6" />
+        <path d="M14 30 H106 M14 46 H106 M14 62 H106 M36 16 V82 M60 16 V82 M84 16 V82" stroke="rgba(255,255,255,.3)" strokeWidth="2" />
+        <circle cx="74" cy="50" r="15" fill="#fff" stroke="#1d1030" strokeWidth="2" />
+        <path d="M74 42 l6 4 -2 7 h-8 l-2 -7z" fill="#1d1030" />
       </svg>
     );
   if (id === "copy")

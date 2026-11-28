@@ -10,7 +10,7 @@
  *   hurry  last seconds: chorus + tambourine, a touch faster
  */
 
-export type SongId = "menu" | "bubbles" | "fruit" | "copy";
+export type SongId = "menu" | "bubbles" | "fruit" | "copy" | "anthem";
 export type KidsMusicState = { song: SongId; level: 0 | 1 | 2 | 3; muffle: boolean; on: boolean };
 
 type Note = [step: number, midi: number, len: number]; // step = 16th within the 8-bar loop (0–127)
@@ -21,9 +21,9 @@ type Song = {
   roots: number[]; // 8 bass roots
   bass: (bar: number, step: number, root: number) => number | null; // returns midi or null
   lead: Note[];
-  leadVoice: "marimba" | "clav" | "disco";
+  leadVoice: "marimba" | "clav" | "disco" | "brass";
   counter: "bells" | "arp" | "stabs";
-  kit: "bouncy" | "funk" | "disco";
+  kit: "bouncy" | "funk" | "disco" | "stomp";
 };
 
 const mtof = (m: number) => 440 * 2 ** ((m - 69) / 12);
@@ -122,7 +122,38 @@ const COPY: Song = {
   kit: "disco",
 };
 
-const SONGS: Record<Exclude<SongId, "menu">, Song> = { bubbles: BUBBLES, fruit: FRUIT, copy: COPY };
+// ── Song 4: "Goal Anthem" — D major stadium stomp, brass lead ──
+const ANTHEM: Song = {
+  tempo: 108,
+  swing: 0,
+  chords: [
+    [50, 54, 57],
+    [49, 52, 57],
+    [47, 50, 54],
+    [43, 47, 50],
+    [50, 54, 57],
+    [49, 52, 57],
+    [43, 47, 50],
+    [45, 49, 52],
+  ],
+  roots: [38, 33, 35, 31, 38, 33, 31, 33],
+  bass: (_b, s, r) => (s % 4 === 0 ? r : s % 4 === 2 ? r + 12 : null),
+  lead: bars([
+    [[0, 74, 3], [4, 78, 3], [8, 81, 4], [12, 78, 4]],
+    [[0, 76, 3], [4, 73, 3], [8, 76, 4], [12, 81, 4]],
+    [[0, 78, 3], [4, 74, 3], [8, 78, 4], [12, 83, 4]],
+    [[0, 81, 6], [8, 79, 4], [12, 78, 4]],
+    [[0, 74, 3], [4, 78, 3], [8, 81, 4], [12, 86, 4]],
+    [[0, 85, 3], [4, 81, 3], [8, 85, 4], [12, 88, 4]],
+    [[0, 86, 4], [4, 83, 4], [8, 79, 4], [12, 83, 4]],
+    [[0, 81, 8], [8, 76, 4], [12, 73, 4]],
+  ]),
+  leadVoice: "brass",
+  counter: "bells",
+  kit: "stomp",
+};
+
+const SONGS: Record<Exclude<SongId, "menu">, Song> = { bubbles: BUBBLES, fruit: FRUIT, copy: COPY, anthem: ANTHEM };
 
 export class KidsMusic {
   private out: GainNode;
@@ -197,6 +228,21 @@ export class KidsMusic {
   }
 
   private delayNode: DelayNode;
+  private spbNow = 0.13;
+  private playing = false;
+
+  /** Audio-clock times of the next `n` beats (quarter notes), or [] when the music is off. */
+  upcomingBeats(n: number): number[] {
+    if (!this.playing) return [];
+    const out: number[] = [];
+    const first = Math.ceil(this.step / 4) * 4;
+    for (let k = 0; k < n; k += 1) out.push(this.next + (first - this.step + k * 4) * this.spbNow);
+    return out;
+  }
+
+  get beatLength(): number {
+    return this.spbNow * 4;
+  }
 
   private get song(): Song {
     return this.songId === "menu" ? BUBBLES : SONGS[this.songId];
@@ -206,6 +252,7 @@ export class KidsMusic {
     const t = this.ctx.currentTime;
     if (!s.on) {
       this.wasOn = false;
+      this.playing = false;
       this.out.gain.setTargetAtTime(0, t, 0.15);
       return;
     }
@@ -226,6 +273,8 @@ export class KidsMusic {
     const song = this.song;
     const tempo = song.tempo * (this.songId === "menu" ? 0.9 : 1) + (this.level === 3 ? 8 : 0);
     const spb = 60 / tempo / 4;
+    this.spbNow = spb;
+    this.playing = true;
     this.delayNode.delayTime.setTargetAtTime(spb * 3, t, 0.1);
     if (this.next < t - 0.2) this.next = t + 0.05;
     let guard = 0;
@@ -263,12 +312,17 @@ export class KidsMusic {
     // drums
     if (full) {
       const kit = song.kit;
-      const kick = kit === "funk" ? s16 === 0 || s16 === 7 || s16 === 10 : s16 % 4 === 0;
+      const kick = kit === "funk" ? s16 === 0 || s16 === 7 || s16 === 10 : kit === "stomp" ? s16 % 8 === 0 || s16 % 8 === 2 : s16 % 4 === 0;
       if (kick) {
         this.kick(when);
         this.duck(when, spb);
       }
-      if (s16 === 4 || s16 === 12) {
+      if (kit === "stomp") {
+        if (s16 % 8 === 4) {
+          this.clap(when, 0.24);
+          this.snare(when, 0.12);
+        }
+      } else if (s16 === 4 || s16 === 12) {
         this.snare(when, kit === "disco" ? 0.18 : 0.24);
         if (kit !== "funk") this.clap(when, 0.16);
       }
@@ -299,6 +353,7 @@ export class KidsMusic {
       const up = big ? 12 : 0;
       if (song.leadVoice === "marimba") this.marimba(when, mtof(m + up), 0.12);
       else if (song.leadVoice === "clav") this.clav(when, mtof(m), spb * len, 0.09);
+      else if (song.leadVoice === "brass") this.brass(when, mtof(m), spb * len, big ? 0.075 : 0.06);
       else this.disco(when, mtof(m + (big ? 12 : 0)), spb * len, 0.07);
       if (big && song.leadVoice !== "marimba") this.bell(when, mtof(m + 12), spb * len, 0.025);
     }
@@ -418,6 +473,34 @@ export class KidsMusic {
     g.connect(this.delaySend);
     lfo.start(when);
     lfo.stop(when + dur + 0.2);
+  }
+
+  /** Bright brass: saws with a fast filter "blat". */
+  private brass(when: number, f: number, dur: number, gain: number): void {
+    const g = this.ctx.createGain();
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.Q.value = 2;
+    lp.frequency.setValueAtTime(600, when);
+    lp.frequency.exponentialRampToValueAtTime(3800, when + 0.06);
+    lp.frequency.exponentialRampToValueAtTime(1800, when + Math.max(0.1, dur));
+    for (const [mul, det] of [[1, -5], [1, 5], [2, 0]] as const) {
+      const o = this.ctx.createOscillator();
+      o.type = "sawtooth";
+      o.frequency.value = f * mul;
+      o.detune.value = det;
+      o.connect(lp);
+      o.start(when);
+      o.stop(when + dur + 0.2);
+    }
+    lp.connect(g);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(gain, when + 0.03);
+    g.gain.setValueAtTime(gain * 0.8, when + Math.max(0.04, dur - 0.05));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur + 0.15);
+    g.connect(this.pump);
+    g.connect(this.verbSend);
+    g.connect(this.delaySend);
   }
 
   private pluck(when: number, f: number, dur: number, gain: number): void {

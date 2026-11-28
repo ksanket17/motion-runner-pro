@@ -1823,3 +1823,65 @@ ol {
   min-height: 56px;
   font-size: 1.1rem;
 }
+
+/* 7 games + runner: two rows of four on TVs */
+.k-cards {
+  flex-wrap: wrap;
+  align-content: center;
+  margin-top: 0;
+  flex: 1;
+  gap: 2.4vh 1.6vw;
+}
+.k-card {
+  flex: 0 0 calc(25% - 1.6vw);
+  max-width: none;
+  padding: 2vh 1.4vh 2.4vh;
+  gap: 0.6vh;
+  border-radius: 3vh;
+}
+.k-runner {
+  max-width: none;
+}
+.k-card-art svg {
+  height: 11vh;
+}
+.k-card-title,
+.k-runner .k-card-title {
+  font-size: 3.4vh;
+}
+.k-card-sub {
+  font-size: 2vh;
+}
+.k-mirror {
+  background: linear-gradient(160deg, #ff9ad5, #ff4fa3);
+}
+.k-moles {
+  background: linear-gradient(160deg, #7be86a, #2fa84a);
+}
+.k-dance {
+  background: linear-gradient(160deg, #ffd23c, #ff8a2a);
+  color: #3a1a00;
+}
+.k-goalie {
+  background: linear-gradient(160deg, #4f8cff, #2a4fd8);
+}
+.k-next {
+  background: #ff5ca8;
+}
+@media (max-aspect-ratio: 1/1) {
+  .k-card,
+  .k-runner {
+    flex: 0 0 calc(50% - 2vw);
+  }
+  .k-card-art svg {
+    height: 16vw;
+  }
+  .k-card-title,
+  .k-runner .k-card-title {
+    font-size: 5vw;
+  }
+  .k-home {
+    overflow-y: auto;
+    pointer-events: auto;
+  }
+}
